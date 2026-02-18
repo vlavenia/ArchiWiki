@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>ArchiMate Viewer</title>
+        <style>
+            :root {
+                --bg: #0f1117;
+                --sf: #1a1d27;
+                --sf2: #22263a;
+                --bd: #2e3350;
+                --ac: #4f8ef7;
+                --tx: #e2e8f0;
+                --mu: #7a8299;
+                --ok: #4fd1a0;
+                --er: #f74f6e;
+                --wn: #f7c94f;
+                --ct: #4f8ef7;
+                --cr: #4fd1a0;
+                --cc: #f7c94f;
+                --ca: #f74f6e;
+            }
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            body {
+                background: var(--bg);
+                color: var(--tx);
+                font-family: system-ui, sans-serif;
+                font-size: 14px;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+
+            /* HEADER */
+            header {
+                background: var(--sf);
+                border-bottom: 1px solid var(--bd);
+                height: 52px;
+                padding: 0 18px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-shrink: 0;
+            }
+            .logo {
+                background: var(--ac);
+                width: 28px;
+                height: 28px;
+                border-radius: 6px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 800;
+                color: #fff;
+                font-size: 14px;
+                margin-right: 10px;
+            }
+            .ht {
+                font-weight: 600;
+                font-size: 15px;
+            }
+            .hs {
+                color: var(--mu);
+                font-weight: 400;
+            }
+            .cpill {
+                background: var(--sf2);
+                border: 1px solid var(--bd);
+                border-radius: 20px;
+                padding: 3px 11px;
+                font-family: monospace;
+                font-size: 11px;
+                color: var(--mu);
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .ldot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: var(--ok);
+                animation: blink 2s infinite;
+            }
+            @keyframes blink {
+                0%,
+                100% {
+                    opacity: 1;
+                }
+                50% {
+                    opacity: 0.3;
+                }
+            }
+
+            /* LAYOUT */
+            .layout {
+                display: flex;
+                flex: 1;
+                overflow: hidden;
+            }
+
+            /* SIDEBAR */
+            .sidebar {
+                width: 260px;
+                min-width: 260px;
+                background: var(--sf);
+                border-right: 1px solid var(--bd);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            .sbh {
+                padding: 11px 13px;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 1.2px;
+                text-transform: uppercase;
+                color: var(--mu);
+                border-bottom: 1px solid var(--bd);
+            }
+            .tabs {
+                display: flex;
+                border-bottom: 1px solid var(--bd);
+            }
+            .tab {
+                flex: 1;
+                padding: 8px 4px;
+                text-align: center;
+                font-size: 11px;
+                cursor: pointer;
+                color: var(--mu);
+                border-bottom: 2px solid transparent;
+                transition: 0.2s;
+                background: none;
+                border-top: none;
+                border-left: none;
+                border-right: none;
+                font-family: inherit;
+            }
+            .tab.on {
+                color: var(--ac);
+                border-bottom-color: var(--ac);
+            }
+            .tab:hover:not(.on) {
+                background: var(--sf2);
+            }
+            .pane {
+                display: none;
+                flex: 1;
+                overflow-y: auto;
+                padding: 9px;
+                flex-direction: column;
+                gap: 5px;
+            }
+            .pane.on {
+                display: flex;
+            }
+            .elc {
+                background: var(--sf2);
+                border: 1px solid var(--bd);
+                border-radius: 6px;
+                padding: 8px 10px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                transition: 0.2s;
+            }
+            .elc:hover {
+                border-color: var(--ac);
+            }
+            .elc.sel {
+                border-color: var(--ac);
+                background: rgba(79, 142, 247, 0.1);
+            }
+            .eico {
+                width: 24px;
+                height: 24px;
+                border-radius: 5px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 12px;
+                flex-shrink: 0;
+            }
+            .eico.vs {
+                background: rgba(200, 169, 110, 0.2);
+                color: #c8a96e;
+            }
+            .eico.bp {
+                background: rgba(200, 185, 110, 0.2);
+                color: #c8b96e;
+            }
+            .eico.ba {
+                background: rgba(247, 79, 110, 0.15);
+                color: #f74f6e;
+            }
+            .en {
+                font-size: 12px;
+                font-weight: 500;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .et {
+                font-size: 9px;
+                color: var(--mu);
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+                margin-top: 1px;
+            }
+            .relc {
+                background: var(--sf2);
+                border: 1px solid var(--bd);
+                border-radius: 6px;
+                padding: 8px 10px;
+                font-size: 11px;
+            }
+            .rh {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                margin-bottom: 4px;
+                font-size: 9px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.6px;
+            }
+            .rdot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+            }
+            .rn {
+                color: var(--tx);
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                flex-wrap: wrap;
+            }
+
+            /* MAIN */
+            .main {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            .toolbar {
+                background: var(--sf);
+                border-bottom: 1px solid var(--bd);
+                padding: 6px 13px;
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                flex-shrink: 0;
+            }
+            .btn {
+                background: var(--sf2);
+                border: 1px solid var(--bd);
+                border-radius: 5px;
+                padding: 5px 11px;
+                color: var(--tx);
+                font-size: 12px;
+                cursor: pointer;
+                font-family: inherit;
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                transition: 0.2s;
+            }
+            .btn:hover {
+                border-color: var(--ac);
+            }
+            .btn.p {
+                background: var(--ac);
+                border-color: var(--ac);
+                color: #fff;
+            }
+            .btn.p:hover {
+                opacity: 0.85;
+            }
+            .tbt {
+                color: var(--mu);
+                font-size: 12px;
+                flex: 1;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .sep {
+                width: 1px;
+                height: 16px;
+                background: var(--bd);
+            }
+            .zrow {
+                display: flex;
+                align-items: center;
+                gap: 3px;
+                margin-left: auto;
+            }
+            .zbtn {
+                width: 24px;
+                height: 24px;
+                background: var(--sf2);
+                border: 1px solid var(--bd);
+                border-radius: 5px;
+                color: var(--tx);
+                font-size: 15px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: 0.2s;
+            }
+            .zbtn:hover {
+                border-color: var(--ac);
+            }
+            .zlbl {
+                font-family: monospace;
+                font-size: 11px;
+                color: var(--mu);
+                min-width: 36px;
+                text-align: center;
+            }
+            .leg {
+                background: var(--sf);
+                border-bottom: 1px solid var(--bd);
+                padding: 5px 13px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                flex-shrink: 0;
+                flex-wrap: wrap;
+            }
+            .li {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                font-size: 10px;
+                color: var(--mu);
+            }
+            .ll {
+                width: 18px;
+                height: 2px;
+                border-radius: 1px;
+            }
+            .lld {
+                width: 18px;
+                height: 0;
+                border-top: 2px dashed;
+            }
+
+            /* CANVAS */
+            .wrap {
+                flex: 1;
+                overflow: auto;
+                position: relative;
+                background: var(--bg);
+                background-image: radial-gradient(
+                    circle at 1px 1px,
+                    #2e3350 1px,
+                    transparent 0
+                );
+                background-size: 24px 24px;
+            }
+            .canvas {
+                position: relative;
+                margin: 36px;
+            }
+            #csvg {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+                overflow: visible;
+            }
+
+            /* ARCHIMATE NODES */
+            .anode {
+                position: absolute;
+                border-radius: 5px;
+                cursor: pointer;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 6px 9px;
+                transition:
+                    box-shadow 0.15s,
+                    transform 0.15s;
+            }
+            .anode:hover,
+            .anode.sel {
+                box-shadow:
+                    0 0 0 2px var(--ac),
+                    0 5px 18px rgba(0, 0, 0, 0.5);
+                transform: translateY(-1px);
+                z-index: 20;
+            }
+            .anode.vs {
+                background: #f5deb3;
+                border: 2px solid #c8a96e;
+                color: #5a3e1b;
+            }
+            .anode.bp {
+                background: #fffacd;
+                border: 2px solid #c8b96e;
+                color: #4a3e1b;
+            }
+            .anode.ctr {
+                background: rgba(255, 250, 205, 0.2);
+                border: 2px dashed #c8b96e;
+                color: #4a3e1b;
+            }
+            .anode.ba {
+                background: #fffacd;
+                border: 2px solid #c8b96e;
+                color: #4a3e1b;
+            }
+            .nlbl {
+                font-size: 10px;
+                font-weight: 600;
+                text-align: center;
+                line-height: 1.3;
+            }
+            .nbadge {
+                font-size: 8px;
+                opacity: 0.5;
+                text-align: center;
+                margin-top: 2px;
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+            }
+            .nico {
+                position: absolute;
+                right: 5px;
+                top: 4px;
+                font-size: 11px;
+                opacity: 0.5;
+            }
+
+            /* DETAIL PANEL */
+            .det {
+                width: 250px;
+                min-width: 250px;
+                background: var(--sf);
+                border-left: 1px solid var(--bd);
+                overflow-y: auto;
+                padding: 13px;
+                display: flex;
+                flex-direction: column;
+                gap: 9px;
+            }
+            .de {
+                color: var(--mu);
+                font-size: 12px;
+                text-align: center;
+                margin-top: 36px;
+            }
+            .dn {
+                font-size: 16px;
+                font-weight: 600;
+                line-height: 1.3;
+            }
+            .db {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                background: var(--sf2);
+                border: 1px solid var(--bd);
+                border-radius: 20px;
+                padding: 3px 9px;
+                font-size: 10px;
+                color: var(--mu);
+            }
+            .dbox {
+                background: var(--sf2);
+                border: 1px solid var(--bd);
+                border-radius: 6px;
+                padding: 9px;
+            }
+            .dbox h4 {
+                font-size: 9px;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                color: var(--mu);
+                margin-bottom: 6px;
+            }
+            .drel {
+                padding: 4px 0;
+                border-bottom: 1px solid var(--bd);
+                font-size: 11px;
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+            .drel:last-child {
+                border-bottom: none;
+            }
+            .did {
+                font-family: monospace;
+                font-size: 9px;
+                color: var(--mu);
+                word-break: break-all;
+            }
+
+            /* STATUS BAR */
+            .sb {
+                background: var(--sf);
+                border-top: 1px solid var(--bd);
+                padding: 3px 13px;
+                font-size: 10px;
+                color: var(--mu);
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                flex-shrink: 0;
+                font-family: monospace;
+            }
+            .sti {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+            /* MISC */
+            .loading {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex: 1;
+                flex-direction: column;
+                gap: 12px;
+                color: var(--mu);
+                font-size: 13px;
+            }
+            .spin {
+                width: 32px;
+                height: 32px;
+                border: 3px solid var(--bd);
+                border-top-color: var(--ac);
+                border-radius: 50%;
+                animation: sp 0.8s linear infinite;
+            }
+            @keyframes sp {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+            .toast {
+                position: fixed;
+                bottom: 32px;
+                left: 50%;
+                transform: translateX(-50%) translateY(8px);
+                background: var(--sf2);
+                border: 1px solid var(--bd);
+                border-radius: 7px;
+                padding: 8px 14px;
+                font-size: 12px;
+                opacity: 0;
+                pointer-events: none;
+                transition: 0.25s;
+                z-index: 999;
+            }
+            .toast.on {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+            .dbtn {
+                background: var(--sf2);
+                border: 1px solid var(--bd);
+                border-radius: 5px;
+                padding: 7px 10px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                font-size: 12px;
+                color: var(--tx);
+                transition: 0.2s;
+                width: 100%;
+                font-family: inherit;
+                text-align: left;
+            }
+            .dbtn:hover,
+            .dbtn.on {
+                border-color: var(--ac);
+                background: rgba(79, 142, 247, 0.08);
+            }
+            .fgroup {
+                margin-bottom: 4px;
+            }
+            .fgroup-hd {
+                font-size: 9px;
+                font-weight: 700;
+                letter-spacing: 1px;
+                text-transform: uppercase;
+                color: var(--mu);
+                padding: 8px 4px 4px 4px;
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                cursor: pointer;
+                user-select: none;
+            }
+            .fgroup-hd:hover {
+                color: var(--tx);
+            }
+            .fgroup-hd .farrow {
+                transition: transform 0.2s;
+                display: inline-block;
+            }
+            .fgroup-hd.collapsed .farrow {
+                transform: rotate(-90deg);
+            }
+            .fgroup-body {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+            }
+            .fgroup-body.hidden {
+                display: none;
+            }
+            .dbtn-indent {
+                margin-left: 10px;
+                border-left: 2px solid var(--bd);
+                border-radius: 0 5px 5px 0;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <div style="display: flex; align-items: center">
+                <div class="logo">A</div>
+                <span class="ht">ArchiMate Viewer </span
+                ><span class="hs">/ testingArchiPKG</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 9px">
+                <div class="cpill">
+                    <div class="ldot"></div>
+                    <span id="ci">Memuat...</span>
+                </div>
+                <a
+                    href="https://github.com/vlavenia/testingArchiPKG"
+                    target="_blank"
+                    style="
+                        color: var(--mu);
+                        font-size: 11px;
+                        text-decoration: none;
+                    "
+                    >GitHub ↗</a
+                >
+            </div>
+        </header>
+
+        <div class="layout">
+            <!-- SIDEBAR -->
+            <div class="sidebar">
+                <div class="sbh">Model Explorer</div>
+                <div class="tabs">
+                    <button class="tab on" onclick="swTab('elements')">
+                        Elemen
+                    </button>
+                    <button class="tab" onclick="swTab('relations')">
+                        Relasi
+                    </button>
+                    <button class="tab" onclick="swTab('diagrams')">
+                        Diagram
+                    </button>
+                </div>
+                <div class="pane on" id="p-elements">
+                    <div class="loading" style="min-height: 60px">
+                        <div class="spin"></div>
+                    </div>
+                </div>
+                <div class="pane" id="p-relations"></div>
+                <div class="pane" id="p-diagrams"></div>
+            </div>
+
+            <!-- MAIN -->
+            <div class="main">
+                <div class="leg">
+                    <div class="li">
+                        <div class="ll" style="background: var(--ct)"></div>
+                        Triggering
+                    </div>
+                    <div class="li">
+                        <div class="lld" style="border-color: var(--cr)"></div>
+                        Realization
+                    </div>
+                    <div class="li">
+                        <div class="lld" style="border-color: var(--cc)"></div>
+                        Composition
+                    </div>
+                    <div class="li">
+                        <div class="ll" style="background: var(--ca)"></div>
+                        Assignment
+                    </div>
+                </div>
+
+                <div class="toolbar">
+                    <button class="btn p" onclick="loadAll()">
+                        &#8635; Refresh GitHub
+                    </button>
+                    <div class="sep"></div>
+                    <div class="tbt" id="tbt">Memuat...</div>
+                    <div class="zrow">
+                        <button class="zbtn" onclick="az(-0.15)">
+                            &#8722;
+                        </button>
+                        <span class="zlbl" id="zlbl">100%</span>
+                        <button class="zbtn" onclick="az(0.15)">+</button>
+                        <button
+                            class="zbtn"
+                            onclick="rz()"
+                            style="font-size: 10px; width: auto; padding: 0 6px"
+                        >
+                            Reset
+                        </button>
+                    </div>
+                </div>
+
+                <div class="wrap" id="wrap">
+                    <div class="loading" id="ld">
+                        <div class="spin"></div>
+                        <div>Mengambil data dari GitHub...</div>
+                        <div
+                            id="ldm"
+                            style="font-size: 11px; opacity: 0.6"
+                        ></div>
+                    </div>
+                    <div class="canvas" id="cv" style="display: none">
+                        <svg id="csvg"></svg>
+                    </div>
+                </div>
+
+                <div class="sb">
+                    <div class="sti">
+                        &#128196; <span id="sf">&#8212;</span>
+                    </div>
+                    <div class="sti">
+                        &#11042; <span id="sn">0 elemen</span>
+                    </div>
+                    <div class="sti">
+                        &#10230; <span id="sr">0 relasi</span>
+                    </div>
+                    <div class="sti" style="margin-left: auto" id="st">
+                        &#8212;
+                    </div>
+                </div>
+            </div>
+
+            <!-- DETAIL PANEL -->
+            <div class="det" id="det">
+                <div class="de">&#8598; Klik elemen<br />untuk detail</div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script>
+            var S = { nodes:[], conns:[], names:{}, selId:null, scale:1 };
+
+            function esc(s) {
+              return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+            }
+            function toast(m) {
+              var e = document.getElementById('toast');
+              e.textContent = m; e.classList.add('on');
+              setTimeout(function(){ e.classList.remove('on'); }, 2600);
+            }
+
+            // color/label helpers
+            var REL_COLOR = { TriggeringRelationship:'#4f8ef7', RealizationRelationship:'#4fd1a0', CompositionRelationship:'#f7c94f', AssignmentRelationship:'#f74f6e' };
+            var REL_LABEL = { TriggeringRelationship:'Triggering', RealizationRelationship:'Realization', CompositionRelationship:'Composition', AssignmentRelationship:'Assignment' };
+            var TYPE_LABEL = { ValueStream:'Value Stream', BusinessProcess:'Business Process', BusinessActor:'Business Actor' };
+            var TYPE_ICON  = { ValueStream:'\u22b3', BusinessProcess:'\u21d2', BusinessActor:'\u265f' };
+            var TYPE_CLS   = { ValueStream:'vs', BusinessProcess:'bp', BusinessActor:'ba' };
+
+            function rc(t)  { return REL_COLOR[t]  || '#aaa'; }
+            function rl(t)  { return REL_LABEL[t]  || t; }
+            function tl(t)  { return TYPE_LABEL[t] || t; }
+            function ti(t)  { return TYPE_ICON[t]  || 'o'; }
+            function nc(t,c){ return c ? 'ctr' : (TYPE_CLS[t] || 'bp'); }
+            function ic(t)  { return TYPE_CLS[t] || 'bp'; }
+
+            // ── API calls ────────────────────────────────────────────────────────────────
+            function apiRaw(p) {
+              return fetch('/api/raw?path=' + encodeURIComponent(p)).then(function(r){
+                if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + p);
+                return r.text();
+              });
+            }
+            function apiElements() {
+              return fetch('/api/elements').then(function(r){ return r.json(); }).then(function(d){ return d.ok ? d.data : {}; });
+            }
+            function apiDiagrams() {
+              return fetch('/api/diagrams').then(function(r){ return r.json(); }).then(function(d){
+                return d.ok ? d.data : [{name:'Business Process', path:'model/diagrams/ArchimateDiagramModel_id-8f23a01bf3ae4143bf3646f0db327294.xml'}];
+              });
+            }
+            function apiRepo() {
+              return fetch('/api/repo').then(function(r){ return r.json(); }).then(function(d){ return d.ok ? d.data : null; });
+            }
+
+            // ── XML parser ───────────────────────────────────────────────────────────────
+            function xid(href) { return href ? href.split('#').pop() : ''; }
+
+            function parseDiag(xml, names) {
+              var parser = new DOMParser();
+              var doc = parser.parseFromString(xml, 'text/xml');
+              if (doc.querySelector('parsererror')) throw new Error('XML parse error');
+
+              var dname = doc.documentElement.getAttribute('name') || 'Diagram';
+              var nodes = [], conns = [];
+
+              function proc(el, px, py) {
+                px = px || 0; py = py || 0;
+                var id = el.getAttribute('id');
+                if (!id) return;
+                var kids  = Array.from(el.children);
+                var bounds= kids.find(function(c){ return c.tagName === 'bounds'; });
+                var ae    = kids.find(function(c){ return c.tagName === 'archimateElement'; });
+                var srcs  = kids.filter(function(c){ return c.tagName === 'sourceConnections'; });
+                var inner = kids.filter(function(c){ return c.tagName === 'children'; });
+                if (!bounds) return;
+
+                var bx = parseInt(bounds.getAttribute('x') || 0);
+                var by = parseInt(bounds.getAttribute('y') || 0);
+                var bw = parseInt(bounds.getAttribute('width')  || 120);
+                var bh = parseInt(bounds.getAttribute('height') || 50);
+                var ax = px + bx, ay = py + by;
+
+                var at = '', hid = '';
+                if (ae) {
+                  at  = (ae.getAttribute('xsi:type') || '').replace('archimate:', '');
+                  hid = xid(ae.getAttribute('href') || '');
+                }
+
+                var isCtr = inner.length > 0;
+                nodes.push({ id:id, x:ax, y:ay, w:bw, h:bh, archType:at, hrefId:hid, isCtr:isCtr, name: names[hid] || hid || id });
+
+                srcs.forEach(function(sc) {
+                  var cid = sc.getAttribute('id');
+                  var tgt = sc.getAttribute('target');
+                  var re  = Array.from(sc.children).find(function(c){ return c.tagName === 'archimateRelationship'; });
+                  var rt  = re ? (re.getAttribute('xsi:type') || '').replace('archimate:', '') : '';
+                  if (cid && tgt) conns.push({ id:cid, source:id, target:tgt, relType:rt });
+                });
+
+                inner.forEach(function(i) { proc(i, ax, ay); });
+              }
+
+              Array.from(doc.documentElement.children)
+                .filter(function(c){ return c.tagName === 'children'; })
+                .forEach(function(c){ proc(c); });
+
+              return { dname:dname, nodes:nodes, conns:conns };
+            }
+
+            // ── render diagram ───────────────────────────────────────────────────────────
+            function render(data) {
+              var dname = data.dname, nodes = data.nodes, conns = data.conns;
+              S.nodes = nodes; S.conns = conns;
+
+              var cv  = document.getElementById('cv');
+              var svg = document.getElementById('csvg');
+              Array.from(cv.children).forEach(function(c){ if (c.id !== 'csvg') c.remove(); });
+              svg.innerHTML = '';
+
+              var maxX = 100, maxY = 100;
+              nodes.forEach(function(n){ maxX = Math.max(maxX, n.x+n.w+60); maxY = Math.max(maxY, n.y+n.h+60); });
+              cv.style.width = maxX + 'px'; cv.style.height = maxY + 'px';
+
+              var nm = {};
+              var sorted = nodes.slice().sort(function(a,b){ return (b.isCtr?1:0)-(a.isCtr?1:0); });
+
+              sorted.forEach(function(n) {
+                var el = document.createElement('div');
+                el.className = 'anode ' + nc(n.archType, n.isCtr);
+                el.id = 'nd-' + n.id;
+                el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+                el.style.width = n.w + 'px'; el.style.minHeight = n.h + 'px';
+
+                var ico = (n.archType === 'BusinessActor' || n.archType === 'ValueStream')
+                  ? '<span class="nico">' + ti(n.archType) + '</span>' : '';
+
+                el.innerHTML = '<div class="nlbl">' + esc(n.name) + '</div>'
+                  + '<div class="nbadge">' + tl(n.archType) + '</div>' + ico;
+
+                el.addEventListener('click', function(e){ e.stopPropagation(); selNode(n); });
+                cv.appendChild(el);
+                nm[n.id] = Object.assign({}, n, { el: el });
+              });
+
+              requestAnimationFrame(function(){ drawConns(nm, conns, svg); });
+              buildSidebar(nodes, conns);
+
+              document.getElementById('tbt').textContent = dname;
+              document.getElementById('sn').textContent  = nodes.length + ' elemen';
+              document.getElementById('sr').textContent  = conns.length + ' relasi';
+              document.getElementById('st').textContent  = new Date().toLocaleTimeString('id-ID');
+            }
+
+            // ── SVG connections ──────────────────────────────────────────────────────────
+            function mksvg(t) { return document.createElementNS('http://www.w3.org/2000/svg', t); }
+
+            function edgePt(n, tx, ty) {
+              var cx = n.x+n.w/2, cy = n.y+n.h/2;
+              var dx = tx-cx, dy = ty-cy;
+              if (!dx && !dy) return [cx, cy];
+              var s = Math.min((n.w/2)/Math.abs(dx||1), (n.h/2)/Math.abs(dy||1));
+              return [cx+dx*s, cy+dy*s];
+            }
+
+            function drawConns(nm, conns, svg) {
+              var defs = mksvg('defs');
+              ['TriggeringRelationship','RealizationRelationship','CompositionRelationship','AssignmentRelationship'].forEach(function(rt) {
+                var c = rc(rt);
+                // filled arrow
+                var m = mksvg('marker'); m.setAttribute('id','m-'+rt); m.setAttribute('markerWidth','9'); m.setAttribute('markerHeight','9'); m.setAttribute('refX','7'); m.setAttribute('refY','3.5'); m.setAttribute('orient','auto');
+                var p = mksvg('path'); p.setAttribute('d','M0,0 L0,7 L9,3.5 z'); p.setAttribute('fill',c); m.appendChild(p); defs.appendChild(m);
+                // open arrow
+                var mo = mksvg('marker'); mo.setAttribute('id','mo-'+rt); mo.setAttribute('markerWidth','10'); mo.setAttribute('markerHeight','10'); mo.setAttribute('refX','8'); mo.setAttribute('refY','5'); mo.setAttribute('orient','auto');
+                var po = mksvg('polygon'); po.setAttribute('points','1,1 1,9 9,5'); po.setAttribute('fill','none'); po.setAttribute('stroke',c); po.setAttribute('stroke-width','1.5'); mo.appendChild(po); defs.appendChild(mo);
+                // diamond
+                var md = mksvg('marker'); md.setAttribute('id','md-'+rt); md.setAttribute('markerWidth','12'); md.setAttribute('markerHeight','10'); md.setAttribute('refX','1'); md.setAttribute('refY','5'); md.setAttribute('orient','auto');
+                var pd = mksvg('polygon'); pd.setAttribute('points','1,5 5,1 10,5 5,9'); pd.setAttribute('fill','none'); pd.setAttribute('stroke',c); pd.setAttribute('stroke-width','1.5'); md.appendChild(pd); defs.appendChild(md);
+              });
+              svg.appendChild(defs);
+
+              conns.forEach(function(conn) {
+                var s = nm[conn.source], t = nm[conn.target];
+                if (!s || !t) return;
+                var p1 = edgePt(s, t.x+t.w/2, t.y+t.h/2);
+                var p2 = edgePt(t, s.x+s.w/2, s.y+s.h/2);
+                var mx = (p1[0]+p2[0])/2 + (p2[1]-p1[1])*.1;
+                var my = (p1[1]+p2[1])/2 - (p2[0]-p1[0])*.1;
+                var col = rc(conn.relType);
+                var isDash = conn.relType === 'RealizationRelationship' || conn.relType === 'CompositionRelationship';
+                var isComp = conn.relType === 'CompositionRelationship';
+                var path = mksvg('path');
+                path.setAttribute('d', 'M '+p1[0]+' '+p1[1]+' Q '+mx+' '+my+' '+p2[0]+' '+p2[1]);
+                path.setAttribute('stroke', col); path.setAttribute('stroke-width','1.5'); path.setAttribute('fill','none'); path.setAttribute('opacity','.85');
+                if (isDash) path.setAttribute('stroke-dasharray','5,4');
+                if (isComp) path.setAttribute('marker-start','url(#md-'+conn.relType+')');
+                path.setAttribute('marker-end', isDash ? 'url(#mo-'+conn.relType+')' : 'url(#m-'+conn.relType+')');
+                svg.appendChild(path);
+              });
+            }
+
+            // ── select node ──────────────────────────────────────────────────────────────
+            function selNode(n) {
+              if (S.selId) {
+                var prev = document.getElementById('nd-'+S.selId);
+                if (prev) prev.classList.remove('sel');
+                var prevC = document.querySelector('.elc[data-id="'+S.selId+'"]');
+                if (prevC) prevC.classList.remove('sel');
+              }
+              S.selId = n.id;
+              var el = document.getElementById('nd-'+n.id);
+              if (el) el.classList.add('sel');
+              var card = document.querySelector('.elc[data-id="'+n.id+'"]');
+              if (card) { card.classList.add('sel'); card.scrollIntoView({block:'nearest'}); }
+
+              var nm = {};
+              S.nodes.forEach(function(x){ nm[x.id] = x; });
+              var rels = S.conns.filter(function(c){ return c.source===n.id || c.target===n.id; });
+
+              var relsHtml = '';
+              if (rels.length === 0) {
+                relsHtml = '<div style="font-size:11px;color:var(--mu);text-align:center;padding:4px 0">Tidak ada relasi</div>';
+              } else {
+                rels.forEach(function(r) {
+                  var other = r.source===n.id ? nm[r.target] : nm[r.source];
+                  var dir   = r.source===n.id ? '&rarr;' : '&larr;';
+                  var col   = rc(r.relType);
+                  relsHtml += '<div class="drel">'
+                    + '<span style="color:'+col+';font-weight:700;font-size:9px;text-transform:uppercase">'+rl(r.relType)+'</span>'
+                    + '<span style="color:var(--mu)">'+dir+'</span>'
+                    + '<span>'+esc(other ? other.name : '?')+'</span>'
+                    + '</div>';
+                });
+              }
+
+              document.getElementById('det').innerHTML =
+                '<div><div style="font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Elemen</div>'
+                +'<div class="dn">'+esc(n.name)+'</div></div>'
+                +'<span class="db">'+ti(n.archType)+' '+tl(n.archType)+'</span>'
+                +'<div class="dbox"><h4>Posisi &amp; Ukuran</h4>'
+                +'<div style="font-size:11px;color:var(--mu);display:grid;grid-template-columns:1fr 1fr;gap:3px">'
+                +'<span>X: <b style="color:var(--tx)">'+n.x+'</b></span>'
+                +'<span>Y: <b style="color:var(--tx)">'+n.y+'</b></span>'
+                +'<span>W: <b style="color:var(--tx)">'+n.w+'</b></span>'
+                +'<span>H: <b style="color:var(--tx)">'+n.h+'</b></span>'
+                +'</div></div>'
+                +'<div class="dbox"><h4>Relasi ('+rels.length+')</h4>'+relsHtml+'</div>'
+                +'<div class="dbox"><h4>Element ID</h4><div class="did">'+esc(n.hrefId)+'</div></div>';
+            }
+
+            function selById(id) {
+              var n = S.nodes.find(function(x){ return x.id === id; });
+              if (n) selNode(n);
+            }
+
+            // ── sidebar ──────────────────────────────────────────────────────────────────
+            function buildSidebar(nodes, conns) {
+              var nm = {};
+              nodes.forEach(function(n){ nm[n.id] = n; });
+
+              var elHtml = '';
+              nodes.forEach(function(n) {
+                elHtml += '<div class="elc" data-id="'+n.id+'" onclick="selById(\''+n.id+'\')">'
+                  +'<div class="eico '+ic(n.archType)+'">'+ti(n.archType)+'</div>'
+                  +'<div><div class="en">'+esc(n.name)+'</div><div class="et">'+tl(n.archType)+'</div></div>'
+                  +'</div>';
+              });
+              document.getElementById('p-elements').innerHTML = elHtml;
+
+              var relHtml = '';
+              conns.forEach(function(c) {
+                var s = nm[c.source], t = nm[c.target];
+                var col = rc(c.relType);
+                relHtml += '<div class="relc">'
+                  +'<div class="rh"><div class="rdot" style="background:'+col+'"></div>'
+                  +'<span style="color:'+col+'">'+rl(c.relType)+'</span></div>'
+                  +'<div class="rn"><span>'+esc(s?s.name:'?')+'</span>'
+                  +'<span style="color:var(--mu)">&rarr;</span>'
+                  +'<span>'+esc(t?t.name:'?')+'</span></div>'
+                  +'</div>';
+              });
+              document.getElementById('p-relations').innerHTML = relHtml;
+            }
+
+            function buildDiagTab(files) {
+              // Group by folder
+              var groups = {};
+              var order = [];
+              files.forEach(function(f) {
+                var folder = (f.folder && f.folder !== '') ? f.folder : '/';
+                if (!groups[folder]) { groups[folder] = []; order.push(folder); }
+                groups[folder].push(f);
+              });
+
+              var html = '';
+              var firstDone = false;
+              order.forEach(function(folder) {
+                var label = (folder === '/' || folder === '') ? '/ (root)' : folder;
+                var gid = 'fg' + folder.replace(/[^a-z0-9]/gi, '_');
+                html += '<div class="fgroup">';
+                html += '<div class="fgroup-hd" onclick="toggleGroup(this)" data-gid="' + gid + '">'
+                      + '<span class="farrow">&#9660;</span> &#128193; ' + esc(label)
+                      + '<span style="margin-left:auto;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:1px 7px;font-size:9px">'
+                      + groups[folder].length + '</span></div>';
+                html += '<div class="fgroup-body" id="' + gid + '">';
+                groups[folder].forEach(function(f) {
+                  var isFirst = !firstDone; firstDone = true;
+                  html += '<button class="dbtn dbtn-indent' + (isFirst ? ' on' : '') + '"'
+                        + ' onclick="loadDiag(\'' + f.path + '\',this)">&#11042; ' + esc(f.name) + '</button>';
+                });
+                html += '</div></div>';
+              });
+              document.getElementById('p-diagrams').innerHTML = html;
+            }
+
+            function toggleGroup(hd) {
+              var gid = hd.getAttribute('data-gid');
+              var body = document.getElementById(gid);
+              var hidden = body.classList.toggle('hidden');
+              hd.classList.toggle('collapsed', hidden);
+            }
+
+            // ── zoom ──────────────────────────────────────────────────────────────────────
+            function az(d) { S.scale = Math.min(2, Math.max(.25, S.scale+d)); applyZ(); }
+            function rz()  { S.scale = 1; applyZ(); }
+            function applyZ() {
+              var c = document.getElementById('cv');
+              c.style.transform = 'scale('+S.scale+')';
+              c.style.transformOrigin = 'top left';
+              document.getElementById('zlbl').textContent = Math.round(S.scale*100)+'%';
+            }
+
+            // ── tab switch ────────────────────────────────────────────────────────────────
+            function swTab(name) {
+              var names = ['elements','relations','diagrams'];
+              document.querySelectorAll('.tab').forEach(function(t, i) {
+                t.classList.toggle('on', names[i] === name);
+              });
+              document.querySelectorAll('.pane').forEach(function(p) {
+                p.classList.toggle('on', p.id === 'p-'+name);
+              });
+            }
+
+            // ── deselect on canvas click ──────────────────────────────────────────────────
+            document.getElementById('wrap').addEventListener('click', function(e) {
+              if (e.target === e.currentTarget || e.target.id === 'cv') {
+                if (S.selId) {
+                  var el = document.getElementById('nd-'+S.selId);
+                  if (el) el.classList.remove('sel');
+                  var c = document.querySelector('.elc[data-id="'+S.selId+'"]');
+                  if (c) c.classList.remove('sel');
+                  S.selId = null;
+                  document.getElementById('det').innerHTML = '<div class="de">&#8598; Klik elemen<br>untuk detail</div>';
+                }
+              }
+            });
+
+            // ── load diagram ──────────────────────────────────────────────────────────────
+            function loadDiag(filePath, btn) {
+              document.querySelectorAll('.dbtn').forEach(function(b){ b.classList.remove('on'); });
+              if (btn) btn.classList.add('on');
+
+              document.getElementById('ld').style.display = 'flex';
+              document.getElementById('cv').style.display = 'none';
+              document.getElementById('ldm').textContent = filePath.split('/').pop();
+
+              apiRaw(filePath).then(function(xml) {
+                var data = parseDiag(xml, S.names);
+                render(data);
+                document.getElementById('sf').textContent = filePath.split('/').pop();
+                document.getElementById('ld').style.display = 'none';
+                document.getElementById('cv').style.display = 'block';
+                toast('Diagram dimuat dari GitHub');
+              }).catch(function(err) {
+                document.getElementById('ld').innerHTML =
+                  '<div style="color:var(--er);font-size:26px">&#9888;</div>'
+                  +'<div>Gagal memuat diagram</div>'
+                  +'<div style="font-size:11px;opacity:.6">'+esc(err.message)+'</div>'
+                  +'<button class="btn p" onclick="loadAll()" style="margin-top:10px">Coba lagi</button>';
+                console.error(err);
+              });
+            }
+
+            // ── load all (entry point) ────────────────────────────────────────────────────
+            function loadAll() {
+              document.getElementById('ld').innerHTML =
+                '<div class="spin"></div><div>Mengambil data dari GitHub...</div>'
+                +'<div id="ldm" style="font-size:11px;opacity:.6;margin-top:4px">Memuat element names...</div>'
+                +'<div id="ldwarn" style="font-size:11px;color:var(--wn);margin-top:8px;display:none">'
+                +'Butuh waktu lama? <button class="btn" onclick="skipElements()" style="padding:3px 8px;font-size:11px;margin-left:6px">Lewati &amp; lanjut</button></div>';
+              document.getElementById('ld').style.display = 'flex';
+              document.getElementById('cv').style.display = 'none';
+
+              // Tampilkan warning setelah 6 detik
+              var warnTimer = setTimeout(function() {
+                var w = document.getElementById('ldwarn');
+                if (w) w.style.display = 'block';
+              }, 6000);
+
+              apiElements().then(function(names) {
+                clearTimeout(warnTimer);
+                S.names = names;
+                document.getElementById('ldm').textContent = 'Mengambil daftar diagram...';
+                return apiDiagrams();
+              }).then(function(files) {
+                buildDiagTab(files);
+                if (files.length) loadDiag(files[0].path, null);
+              }).catch(function(err) {
+                clearTimeout(warnTimer);
+                document.getElementById('ld').innerHTML =
+                  '<div style="color:var(--er);font-size:26px">&#9888;</div>'
+                  +'<div>Gagal memuat data</div>'
+                  +'<div style="font-size:11px;opacity:.6;max-width:240px;text-align:center">'+esc(err.message)+'</div>'
+                  +'<button class="btn p" onclick="skipElements()" style="margin-top:8px">Lanjut tanpa nama elemen</button>'
+                  +'<button class="btn" onclick="loadAll()" style="margin-top:4px">&#8635; Coba lagi</button>';
+                console.error(err);
+              });
+            }
+
+            function skipElements() {
+              S.names = {};
+              document.getElementById('ldm').textContent = 'Mengambil daftar diagram...';
+              var w = document.getElementById('ldwarn');
+              if (w) w.style.display = 'none';
+              apiDiagrams().then(function(files) {
+                buildDiagTab(files);
+                if (files.length) loadDiag(files[0].path, null);
+              }).catch(function(err) {
+                document.getElementById('ld').innerHTML =
+                  '<div style="color:var(--er);font-size:26px">&#9888;</div>'
+                  +'<div>Gagal memuat diagram</div>'
+                  +'<div style="font-size:11px;opacity:.6">'+esc(err.message)+'</div>'
+                  +'<button class="btn p" onclick="loadAll()" style="margin-top:10px">&#8635; Coba lagi</button>';
+              });
+            }
+
+            // ── repo info ─────────────────────────────────────────────────────────────────
+            function loadCI() {
+              apiRepo().then(function(d) {
+                if (d) {
+                  var dt = new Date(d.date);
+                  document.getElementById('ci').textContent = d.sha + ' · ' + dt.toLocaleDateString('id-ID') + ' · ' + d.author;
+                }
+              }).catch(function(){ document.getElementById('ci').textContent = 'offline'; });
+            }
+
+            loadCI();
+            loadAll();
+        </script>
+    </body>
+</html>

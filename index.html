@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArchiMate Viewer — testingArchiPKG</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #4f8ef7;
+    --accent2: #f7c94f;
+    --text: #e2e8f0;
+    --text-muted: #7a8299;
+    --success: #4fd1a0;
+    --warning: #f7a94f;
+    --danger: #f74f6e;
+
+    /* ArchiMate colors */
+    --vs-bg: #f5deb3;
+    --vs-border: #c8a96e;
+    --bp-bg: #fffacd;
+    --bp-border: #c8b96e;
+    --actor-bg: #fffacd;
+    --actor-border: #c8b96e;
+    --trigger-color: #4f8ef7;
+    --realize-color: #4fd1a0;
+    --compose-color: #f7c94f;
+    --assign-color: #f74f6e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 16px; color: white;
+  }
+
+  .header-title {
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: -0.3px;
+  }
+
+  .header-title span {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .commit-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .commit-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ===== LAYOUT ===== */
+  .layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    height: calc(100vh - 60px);
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(79, 142, 247, 0.05);
+  }
+
+  .tab:hover:not(.active) {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .tab-content {
+    display: none;
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .tab-content.active {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* Element cards in sidebar */
+  .el-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .el-card:hover {
+    border-color: var(--accent);
+    background: rgba(79, 142, 247, 0.08);
+  }
+
+  .el-card.selected {
+    border-color: var(--accent);
+    background: rgba(79, 142, 247, 0.12);
+  }
+
+  .el-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .el-info { flex: 1; min-width: 0; }
+  .el-name { font-weight: 500; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .el-type { font-size: 10px; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .type-ValueStream .el-icon { background: rgba(245,222,179,0.2); color: #c8a96e; }
+  .type-BusinessProcess .el-icon { background: rgba(255,250,205,0.15); color: #c8b96e; }
+  .type-BusinessActor .el-icon { background: rgba(255,250,205,0.15); color: #f74f6e; }
+
+  /* Relation cards */
+  .rel-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .rel-type {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .rel-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  .rel-nodes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+  }
+
+  .rel-arrow { color: var(--text-muted); }
+
+  .rel-triggering .rel-dot { background: var(--trigger-color); }
+  .rel-triggering .rel-type { color: var(--trigger-color); }
+  .rel-realization .rel-dot { background: var(--realize-color); }
+  .rel-realization .rel-type { color: var(--realize-color); }
+  .rel-composition .rel-dot { background: var(--compose-color); }
+  .rel-composition .rel-type { color: var(--compose-color); }
+  .rel-assignment .rel-dot { background: var(--assign-color); }
+  .rel-assignment .rel-type { color: var(--assign-color); }
+
+  /* ===== MAIN CANVAS ===== */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .toolbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn:hover { background: var(--border); border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .btn.primary:hover { opacity: 0.85; }
+
+  .toolbar-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  .toolbar-label { color: var(--text-muted); font-size: 11px; }
+
+  .diagram-area {
+    flex: 1;
+    overflow: auto;
+    position: relative;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0);
+    background-size: 24px 24px;
+  }
+
+  .diagram-canvas {
+    position: relative;
+    min-width: 1200px;
+    min-height: 700px;
+    margin: 40px;
+  }
+
+  /* ===== ARCHIMATE SHAPES ===== */
+  .arch-node {
+    position: absolute;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: box-shadow 0.2s, transform 0.2s;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px;
+    user-select: none;
+  }
+
+  .arch-node:hover {
+    box-shadow: 0 0 0 2px var(--accent), 0 8px 24px rgba(0,0,0,0.4);
+    transform: translateY(-1px);
+    z-index: 10;
+  }
+
+  .arch-node.selected {
+    box-shadow: 0 0 0 2px var(--accent), 0 8px 24px rgba(0,0,0,0.4);
+    z-index: 10;
+  }
+
+  .arch-node.type-ValueStream {
+    background: #f5deb3;
+    border: 2px solid #c8a96e;
+    color: #5a3e1b;
+  }
+
+  .arch-node.type-BusinessProcess {
+    background: #fffacd;
+    border: 2px solid #c8b96e;
+    color: #4a3e1b;
+  }
+
+  .arch-node.type-BusinessProcess.container {
+    background: rgba(255, 250, 205, 0.4);
+    border: 2px dashed #c8b96e;
+  }
+
+  .arch-node.type-BusinessActor {
+    background: #fffacd;
+    border: 2px solid #c8b96e;
+    color: #4a3e1b;
+  }
+
+  .node-label {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .node-type-badge {
+    font-size: 9px;
+    opacity: 0.6;
+    text-align: center;
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Value Stream chevron shape */
+  .chevron-icon {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    opacity: 0.5;
+  }
+
+  /* Actor person icon */
+  .actor-icon {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    font-size: 14px;
+    opacity: 0.6;
+  }
+
+  /* ===== SVG CONNECTIONS ===== */
+  #connections-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  /* ===== DETAIL PANEL ===== */
+  .detail-panel {
+    width: 280px;
+    min-width: 280px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .detail-panel h3 {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .detail-name {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .detail-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .detail-section {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .detail-rel-item {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .detail-rel-item:last-child { border-bottom: none; }
+
+  .detail-id {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    word-break: break-all;
+  }
+
+  /* ===== LOADING ===== */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    color: var(--text-muted);
+  }
+
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== STATUS BAR ===== */
+  .statusbar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 4px 16px;
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .status-item { display: flex; align-items: center; gap: 6px; }
+
+  /* ===== LEGEND ===== */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .legend-line {
+    width: 24px; height: 2px;
+    border-radius: 1px;
+  }
+
+  .legend-line.dashed {
+    height: 0;
+    border-top: 2px dashed;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 13px;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 24px 16px;
+    font-size: 12px;
+  }
+
+  .zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .zoom-btn {
+    width: 28px; height: 28px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .zoom-btn:hover { background: var(--border); }
+
+  .zoom-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    min-width: 40px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="logo">A</div>
+    <div>
+      <div class="header-title">ArchiMate Viewer <span>/ testingArchiPKG</span></div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <div class="commit-badge">
+      <div class="commit-dot"></div>
+      <span id="last-commit">Memuat...</span>
+    </div>
+    <a id="github-link" href="https://github.com/vlavenia/testingArchiPKG" target="_blank" style="color:var(--text-muted);text-decoration:none;font-size:12px;">↗ GitHub</a>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">Model Explorer</div>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('elements')">Elemen</div>
+      <div class="tab" onclick="switchTab('relations')">Relasi</div>
+      <div class="tab" onclick="switchTab('diagrams')">Diagram</div>
+    </div>
+    <div class="tab-content active" id="tab-elements">
+      <div class="loading" style="min-height:100px;"><div class="spinner"></div></div>
+    </div>
+    <div class="tab-content" id="tab-relations"></div>
+    <div class="tab-content" id="tab-diagrams"></div>
+  </div>
+
+  <!-- MAIN AREA -->
+  <div class="main">
+    <!-- LEGEND -->
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-line" style="background:var(--trigger-color)"></div> Triggering
+      </div>
+      <div class="legend-item">
+        <div class="legend-line dashed" style="border-color:var(--realize-color)"></div> Realization
+      </div>
+      <div class="legend-item">
+        <div class="legend-line dashed" style="border-color:var(--compose-color)"></div> Composition
+      </div>
+      <div class="legend-item">
+        <div class="legend-line" style="background:var(--assign-color)"></div> Assignment
+      </div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <button class="btn primary" onclick="loadDiagram()">⟳ Refresh dari GitHub</button>
+      <div class="toolbar-sep"></div>
+      <span class="toolbar-label" id="diagram-title">Memuat diagram...</span>
+      <div class="zoom-controls">
+        <button class="zoom-btn" onclick="zoom(-0.1)">−</button>
+        <span class="zoom-label" id="zoom-label">100%</span>
+        <button class="zoom-btn" onclick="zoom(0.1)">+</button>
+        <button class="zoom-btn" onclick="resetZoom()" style="font-size:11px;width:auto;padding:0 8px;">Reset</button>
+      </div>
+    </div>
+
+    <!-- DIAGRAM CANVAS -->
+    <div class="diagram-area" id="diagram-area">
+      <div class="loading" id="loading-state">
+        <div class="spinner"></div>
+        <div>Mengambil diagram dari GitHub...</div>
+      </div>
+      <div class="diagram-canvas" id="diagram-canvas" style="display:none;">
+        <svg id="connections-svg"></svg>
+      </div>
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="statusbar">
+      <div class="status-item">📁 <span id="status-file">-</span></div>
+      <div class="status-item">⬡ <span id="status-nodes">0 elemen</span></div>
+      <div class="status-item">⟶ <span id="status-rels">0 relasi</span></div>
+      <div class="status-item" style="margin-left:auto;" id="status-time">-</div>
+    </div>
+  </div>
+
+  <!-- DETAIL PANEL -->
+  <div class="detail-panel" id="detail-panel">
+    <div class="empty-state">
+      <div style="font-size:32px;margin-bottom:8px;">↖</div>
+      Klik elemen pada diagram untuk melihat detail
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const GITHUB_RAW = 'https://raw.githubusercontent.com/vlavenia/testingArchiPKG/master';
+const DIAGRAM_URL = `${GITHUB_RAW}/model/diagrams/ArchimateDiagramModel_id-8f23a01bf3ae4143bf3646f0db327294.xml`;
+const ELEMENTS_BASE = `${GITHUB_RAW}/model`;
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  elements: {},    // id -> {id, name, type, archType}
+  nodes: [],       // diagram nodes with position
+  connections: [], // connections
+  selectedId: null,
+  scale: 1,
+};
+
+// ============================================================
+// UTILS
+// ============================================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function getElementTypeLabel(archType) {
+  const map = {
+    'ValueStream': 'Value Stream',
+    'BusinessProcess': 'Business Process',
+    'BusinessActor': 'Business Actor',
+  };
+  return map[archType] || archType;
+}
+
+function getRelTypeLabel(relType) {
+  const map = {
+    'TriggeringRelationship': 'Triggering',
+    'RealizationRelationship': 'Realization',
+    'CompositionRelationship': 'Composition',
+    'AssignmentRelationship': 'Assignment',
+  };
+  return map[relType] || relType;
+}
+
+function getRelClass(relType) {
+  const map = {
+    'TriggeringRelationship': 'rel-triggering',
+    'RealizationRelationship': 'rel-realization',
+    'CompositionRelationship': 'rel-composition',
+    'AssignmentRelationship': 'rel-assignment',
+  };
+  return map[relType] || '';
+}
+
+function getRelColor(relType) {
+  const map = {
+    'TriggeringRelationship': '#4f8ef7',
+    'RealizationRelationship': '#4fd1a0',
+    'CompositionRelationship': '#f7c94f',
+    'AssignmentRelationship': '#f74f6e',
+  };
+  return map[relType] || '#aaa';
+}
+
+function getNodeIcon(archType) {
+  const map = {
+    'ValueStream': '⊳',
+    'BusinessProcess': '⇒',
+    'BusinessActor': '♟',
+  };
+  return map[archType] || '○';
+}
+
+// ============================================================
+// FETCH XML
+// ============================================================
+async function fetchXML(url) {
+  // Use server proxy to avoid CORS
+  const resp = await fetch(`/api/diagram?url=${encodeURIComponent(url)}`);
+  if (!resp.ok) throw new Error('Gagal mengambil XML: ' + resp.status);
+  return resp.text();
+}
+
+async function fetchElementName(archType, elementId) {
+  // Try to fetch from GitHub via proxy
+  const folder = archType.replace('archimate:', '').split(':').pop();
+  const path = getElementPath(archType, elementId);
+  if (!path) return elementId;
+
+  try {
+    const url = `${ELEMENTS_BASE}/${path}`;
+    const resp = await fetch(`/api/diagram?url=${encodeURIComponent(url)}`);
+    if (!resp.ok) return elementId;
+    const xml = await resp.text();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xml, 'text/xml');
+    const root = doc.documentElement;
+    return root.getAttribute('name') || elementId;
+  } catch(e) {
+    return elementId;
+  }
+}
+
+function getElementPath(archType, elementId) {
+  const type = archType.includes(':') ? archType.split(':')[1] : archType;
+  const cleanId = elementId.split('#').pop();
+  const typeMap = {
+    'ValueStream': 'strategy',
+    'BusinessProcess': 'business',
+    'BusinessActor': 'business',
+  };
+  const folder = typeMap[type] || 'other';
+  const prefix = type;
+  return `${folder}/${prefix}_${cleanId}.xml`;
+}
+
+// ============================================================
+// PARSE DIAGRAM XML
+// ============================================================
+async function parseDiagramXML(xmlText) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xmlText, 'text/xml');
+
+  const diagramName = doc.documentElement.getAttribute('name') || 'Diagram';
+  const nodes = [];
+  const connections = [];
+  const elementsFetch = [];
+
+  const children = doc.querySelectorAll('children');
+
+  children.forEach(child => {
+    const id = child.getAttribute('id');
+    const bounds = child.querySelector(':scope > bounds');
+    const archimateElement = child.querySelector(':scope > archimateElement');
+    const sourceConns = child.querySelectorAll(':scope > sourceConnections');
+
+    if (!bounds) return;
+
+    const x = parseInt(bounds.getAttribute('x') || 0);
+    const y = parseInt(bounds.getAttribute('y') || 0);
+    const w = parseInt(bounds.getAttribute('width') || 120);
+    const h = parseInt(bounds.getAttribute('height') || 50);
+
+    let archType = '';
+    let hrefId = '';
+
+    if (archimateElement) {
+      const xsiType = archimateElement.getAttribute('xsi:type') || '';
+      archType = xsiType.replace('archimate:', '');
+      const href = archimateElement.getAttribute('href') || '';
+      hrefId = href.split('#').pop();
+    }
+
+    // Check if it's a container (has sub-children with archimateElement)
+    const innerChildren = child.querySelectorAll(':scope > children');
+    const isContainer = innerChildren.length > 0;
+
+    nodes.push({ id, x, y, w, h, archType, hrefId, isContainer, name: hrefId });
+
+    // Fetch element name
+    if (archType && hrefId) {
+      elementsFetch.push({ id, archType, hrefId });
+    }
+
+    // Source connections
+    sourceConns.forEach(sc => {
+      const connId = sc.getAttribute('id');
+      const source = sc.getAttribute('source');
+      const target = sc.getAttribute('target');
+      const rel = sc.querySelector('archimateRelationship');
+      let relType = '';
+      if (rel) {
+        relType = (rel.getAttribute('xsi:type') || '').replace('archimate:', '');
+      }
+      connections.push({ id: connId, source, target, relType });
+    });
+
+    // Handle children nodes (sub-elements inside container)
+    innerChildren.forEach(inner => {
+      const innerId = inner.getAttribute('id');
+      const innerBounds = inner.querySelector(':scope > bounds');
+      const innerEl = inner.querySelector(':scope > archimateElement');
+      const innerSrc = inner.querySelectorAll(':scope > sourceConnections');
+
+      if (!innerBounds) return;
+
+      const ix = x + parseInt(innerBounds.getAttribute('x') || 0);
+      const iy = y + parseInt(innerBounds.getAttribute('y') || 0);
+      const iw = parseInt(innerBounds.getAttribute('width') || 120);
+      const ih = parseInt(innerBounds.getAttribute('height') || 50);
+
+      let innerArchType = '';
+      let innerHrefId = '';
+
+      if (innerEl) {
+        const xsiType = innerEl.getAttribute('xsi:type') || '';
+        innerArchType = xsiType.replace('archimate:', '');
+        const href = innerEl.getAttribute('href') || '';
+        innerHrefId = href.split('#').pop();
+      }
+
+      nodes.push({ id: innerId, x: ix, y: iy, w: iw, h: ih, archType: innerArchType, hrefId: innerHrefId, isContainer: false, name: innerHrefId });
+
+      if (innerArchType && innerHrefId) {
+        elementsFetch.push({ id: innerId, archType: innerArchType, hrefId: innerHrefId });
+      }
+
+      innerSrc.forEach(sc => {
+        const connId = sc.getAttribute('id');
+        const source = sc.getAttribute('source') || innerId;
+        const target = sc.getAttribute('target');
+        const rel = sc.querySelector('archimateRelationship');
+        let relType = '';
+        if (rel) relType = (rel.getAttribute('xsi:type') || '').replace('archimate:', '');
+        connections.push({ id: connId, source, target, relType });
+      });
+    });
+  });
+
+  // Fetch all element names in parallel
+  const namePromises = elementsFetch.map(async ({id, archType, hrefId}) => {
+    const name = await fetchElementName(archType, hrefId);
+    return { id, name };
+  });
+
+  const names = await Promise.all(namePromises);
+  const nameMap = {};
+  names.forEach(({id, name}) => { nameMap[id] = name; });
+
+  nodes.forEach(n => {
+    n.name = nameMap[n.id] || n.name || n.id;
+  });
+
+  return { diagramName, nodes, connections };
+}
+
+// ============================================================
+// RENDER DIAGRAM
+// ============================================================
+function renderDiagram(data) {
+  const { diagramName, nodes, connections } = data;
+  const canvas = document.getElementById('diagram-canvas');
+  const svg = document.getElementById('connections-svg');
+
+  // Clear canvas (keep SVG)
+  Array.from(canvas.children).forEach(c => {
+    if (c.id !== 'connections-svg') c.remove();
+  });
+  svg.innerHTML = '';
+
+  // Scale positions from Archi coords to canvas
+  const SCALE = 1.0;
+  const OFFSET_X = 20;
+  const OFFSET_Y = 20;
+
+  const nodeMap = {};
+
+  // Render container nodes first, then regular
+  const sorted = [...nodes].sort((a, b) => (b.isContainer ? 1 : 0) - (a.isContainer ? 1 : 0));
+
+  sorted.forEach(node => {
+    const el = document.createElement('div');
+    el.className = `arch-node type-${node.archType} ${node.isContainer ? 'container' : ''}`;
+    el.id = `node-${node.id}`;
+    el.style.left = (node.x * SCALE + OFFSET_X) + 'px';
+    el.style.top = (node.y * SCALE + OFFSET_Y) + 'px';
+    el.style.width = (node.w * SCALE) + 'px';
+    el.style.minHeight = (node.h * SCALE) + 'px';
+
+    const label = document.createElement('div');
+    label.className = 'node-label';
+    label.textContent = node.name || node.archType;
+    el.appendChild(label);
+
+    const typeBadge = document.createElement('div');
+    typeBadge.className = 'node-type-badge';
+    typeBadge.textContent = getElementTypeLabel(node.archType);
+    el.appendChild(typeBadge);
+
+    // Icon for value stream
+    if (node.archType === 'ValueStream') {
+      const icon = document.createElement('div');
+      icon.className = 'chevron-icon';
+      icon.textContent = '⊳';
+      el.appendChild(icon);
+    }
+
+    if (node.archType === 'BusinessActor') {
+      const icon = document.createElement('div');
+      icon.className = 'actor-icon';
+      icon.textContent = '♟';
+      el.appendChild(icon);
+    }
+
+    el.addEventListener('click', () => selectNode(node));
+    canvas.appendChild(el);
+
+    nodeMap[node.id] = { ...node, el };
+  });
+
+  state.nodes = nodes;
+  state.connections = connections;
+
+  // Render connections AFTER layout
+  requestAnimationFrame(() => renderConnections(nodeMap, connections, svg));
+
+  // Populate sidebar
+  populateSidebar(nodes, connections);
+
+  // Update status
+  document.getElementById('diagram-title').textContent = diagramName;
+  document.getElementById('status-nodes').textContent = nodes.length + ' elemen';
+  document.getElementById('status-rels').textContent = connections.length + ' relasi';
+  document.getElementById('status-file').textContent = 'ArchimateDiagramModel_id-8f23a...xml';
+  document.getElementById('status-time').textContent = '⏱ ' + new Date().toLocaleTimeString();
+}
+
+// ============================================================
+// RENDER CONNECTIONS (SVG arrows)
+// ============================================================
+function renderConnections(nodeMap, connections, svg) {
+  const canvas = document.getElementById('diagram-canvas');
+  const canvasRect = canvas.getBoundingClientRect();
+
+  // Define arrow markers
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+  const relTypes = ['TriggeringRelationship', 'RealizationRelationship', 'CompositionRelationship', 'AssignmentRelationship'];
+
+  relTypes.forEach(rt => {
+    const color = getRelColor(rt);
+    const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+    marker.setAttribute('id', `arrow-${rt}`);
+    marker.setAttribute('markerWidth', '8');
+    marker.setAttribute('markerHeight', '8');
+    marker.setAttribute('refX', '6');
+    marker.setAttribute('refY', '3');
+    marker.setAttribute('orient', 'auto');
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M0,0 L0,6 L8,3 z');
+    path.setAttribute('fill', color);
+    marker.appendChild(path);
+    defs.appendChild(marker);
+
+    // Open triangle for realization
+    if (rt === 'RealizationRelationship' || rt === 'CompositionRelationship') {
+      const marker2 = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+      marker2.setAttribute('id', `arrow-open-${rt}`);
+      marker2.setAttribute('markerWidth', '10');
+      marker2.setAttribute('markerHeight', '10');
+      marker2.setAttribute('refX', '8');
+      marker2.setAttribute('refY', '5');
+      marker2.setAttribute('orient', 'auto');
+
+      const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      poly.setAttribute('points', '0,0 10,5 0,10');
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', color);
+      poly.setAttribute('stroke-width', '1.5');
+      marker2.appendChild(poly);
+      defs.appendChild(marker2);
+    }
+  });
+  svg.appendChild(defs);
+
+  connections.forEach(conn => {
+    const srcNode = nodeMap[conn.source];
+    const tgtNode = nodeMap[conn.target];
+    if (!srcNode || !tgtNode) return;
+
+    const srcEl = srcNode.el;
+    const tgtEl = tgtNode.el;
+    if (!srcEl || !tgtEl) return;
+
+    // Calculate center points
+    const sx = srcNode.x + srcNode.w / 2;
+    const sy = srcNode.y + srcNode.h / 2;
+    const tx = tgtNode.x + tgtNode.w / 2;
+    const ty = tgtNode.y + tgtNode.h / 2;
+
+    // Clamp to edge of node
+    const [ex1, ey1] = getEdgePoint(srcNode, tx, ty);
+    const [ex2, ey2] = getEdgePoint(tgtNode, sx, sy);
+
+    const color = getRelColor(conn.relType);
+    const isDashed = ['RealizationRelationship', 'CompositionRelationship'].includes(conn.relType);
+    const isDiamond = conn.relType === 'CompositionRelationship';
+
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const mx = (ex1 + ex2) / 2;
+    const my = (ey1 + ey2) / 2;
+    const d = `M ${ex1} ${ey1} Q ${mx + (ey2 - ey1) * 0.1} ${my - (ex2 - ex1) * 0.1} ${ex2} ${ey2}`;
+
+    line.setAttribute('d', d);
+    line.setAttribute('stroke', color);
+    line.setAttribute('stroke-width', '1.5');
+    line.setAttribute('fill', 'none');
+    line.setAttribute('opacity', '0.8');
+
+    if (isDashed) {
+      line.setAttribute('stroke-dasharray', '5,4');
+    }
+
+    if (isDiamond) {
+      line.setAttribute('marker-start', `url(#arrow-open-${conn.relType})`);
+    }
+
+    const markerEnd = (isDashed && !isDiamond)
+      ? `url(#arrow-open-${conn.relType})`
+      : `url(#arrow-${conn.relType})`;
+    line.setAttribute('marker-end', markerEnd);
+
+    svg.appendChild(line);
+  });
+}
+
+function getEdgePoint(node, targetX, targetY) {
+  const cx = node.x + node.w / 2;
+  const cy = node.y + node.h / 2;
+  const dx = targetX - cx;
+  const dy = targetY - cy;
+
+  if (Math.abs(dx) === 0 && Math.abs(dy) === 0) return [cx, cy];
+
+  const scaleX = node.w / 2 / Math.abs(dx || 1);
+  const scaleY = node.h / 2 / Math.abs(dy || 1);
+  const scale = Math.min(scaleX, scaleY);
+
+  return [
+    cx + dx * scale,
+    cy + dy * scale
+  ];
+}
+
+// ============================================================
+// SELECT NODE
+// ============================================================
+function selectNode(node) {
+  // Deselect previous
+  if (state.selectedId) {
+    const prev = document.getElementById(`node-${state.selectedId}`);
+    if (prev) prev.classList.remove('selected');
+    const prevCard = document.querySelector(`.el-card[data-id="${state.selectedId}"]`);
+    if (prevCard) prevCard.classList.remove('selected');
+  }
+
+  state.selectedId = node.id;
+  const el = document.getElementById(`node-${node.id}`);
+  if (el) el.classList.add('selected');
+
+  const card = document.querySelector(`.el-card[data-id="${node.id}"]`);
+  if (card) {
+    card.classList.add('selected');
+    card.scrollIntoView({ block: 'nearest' });
+  }
+
+  // Show detail panel
+  renderDetail(node);
+}
+
+function renderDetail(node) {
+  const panel = document.getElementById('detail-panel');
+
+  // Find relations involving this node
+  const rels = state.connections.filter(c => c.source === node.id || c.target === node.id);
+  const nodeMap = {};
+  state.nodes.forEach(n => { nodeMap[n.id] = n; });
+
+  let relsHTML = rels.length === 0
+    ? '<div class="empty-state" style="padding:8px">Tidak ada relasi</div>'
+    : rels.map(r => {
+        const other = r.source === node.id ? nodeMap[r.target] : nodeMap[r.source];
+        const dir = r.source === node.id ? '→' : '←';
+        const color = getRelColor(r.relType);
+        return `
+          <div class="detail-rel-item">
+            <span style="color:${color};font-weight:600;font-size:11px;">${getRelTypeLabel(r.relType)}</span>
+            <span style="color:var(--text-muted)">${dir}</span>
+            <span>${other ? other.name : '?'}</span>
+          </div>`;
+      }).join('');
+
+  panel.innerHTML = `
+    <div>
+      <h3>Elemen</h3>
+      <div class="detail-name" style="margin-top:4px;">${node.name}</div>
+    </div>
+    <div>
+      <span class="detail-type">
+        <span>${getNodeIcon(node.archType)}</span>
+        ${getElementTypeLabel(node.archType)}
+      </span>
+    </div>
+    <div class="detail-section">
+      <h3 style="margin-bottom:8px;">Posisi & Ukuran</h3>
+      <div style="font-size:12px;color:var(--text-muted);display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+        <div>X: <span style="color:var(--text)">${node.x}</span></div>
+        <div>Y: <span style="color:var(--text)">${node.y}</span></div>
+        <div>W: <span style="color:var(--text)">${node.w}</span></div>
+        <div>H: <span style="color:var(--text)">${node.h}</span></div>
+      </div>
+    </div>
+    <div class="detail-section">
+      <h3 style="margin-bottom:8px;">Relasi (${rels.length})</h3>
+      ${relsHTML}
+    </div>
+    <div class="detail-section">
+      <h3 style="margin-bottom:6px;">Element ID</h3>
+      <div class="detail-id">${node.hrefId}</div>
+    </div>
+  `;
+}
+
+// ============================================================
+// POPULATE SIDEBAR
+// ============================================================
+function populateSidebar(nodes, connections) {
+  const nodeMap = {};
+  nodes.forEach(n => { nodeMap[n.id] = n; });
+
+  // Elements tab
+  const elTab = document.getElementById('tab-elements');
+  elTab.innerHTML = nodes.map(n => `
+    <div class="el-card type-${n.archType}" data-id="${n.id}" onclick="selectNodeById('${n.id}')">
+      <div class="el-icon">${getNodeIcon(n.archType)}</div>
+      <div class="el-info">
+        <div class="el-name">${n.name}</div>
+        <div class="el-type">${getElementTypeLabel(n.archType)}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // Relations tab
+  const relTab = document.getElementById('tab-relations');
+  relTab.innerHTML = connections.map(c => {
+    const src = nodeMap[c.source];
+    const tgt = nodeMap[c.target];
+    return `
+      <div class="rel-card ${getRelClass(c.relType)}">
+        <div class="rel-type">
+          <div class="rel-dot"></div>
+          ${getRelTypeLabel(c.relType)}
+        </div>
+        <div class="rel-nodes">
+          <span>${src ? src.name : '?'}</span>
+          <span class="rel-arrow">→</span>
+          <span>${tgt ? tgt.name : '?'}</span>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Diagrams tab
+  document.getElementById('tab-diagrams').innerHTML = `
+    <div class="el-card" style="cursor:default;">
+      <div class="el-icon" style="background:rgba(79,142,247,0.2);color:var(--accent);">⬡</div>
+      <div class="el-info">
+        <div class="el-name">Business Process</div>
+        <div class="el-type">ArchiMate Diagram</div>
+      </div>
+    </div>
+    <div style="padding:8px;font-size:11px;color:var(--text-muted);">
+      Diagram lain akan muncul otomatis saat ditambahkan ke GitHub.
+    </div>
+  `;
+}
+
+function selectNodeById(id) {
+  const node = state.nodes.find(n => n.id === id);
+  if (node) selectNode(node);
+}
+
+// ============================================================
+// ZOOM
+// ============================================================
+function zoom(delta) {
+  state.scale = Math.min(2, Math.max(0.3, state.scale + delta));
+  applyZoom();
+}
+
+function resetZoom() {
+  state.scale = 1;
+  applyZoom();
+}
+
+function applyZoom() {
+  document.getElementById('diagram-canvas').style.transform = `scale(${state.scale})`;
+  document.getElementById('diagram-canvas').style.transformOrigin = 'top left';
+  document.getElementById('zoom-label').textContent = Math.round(state.scale * 100) + '%';
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['elements', 'relations', 'diagrams'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => {
+    c.classList.toggle('active', c.id === `tab-${name}`);
+  });
+}
+
+// ============================================================
+// LOAD DIAGRAM
+// ============================================================
+async function loadDiagram() {
+  const loading = document.getElementById('loading-state');
+  const canvas = document.getElementById('diagram-canvas');
+
+  loading.style.display = 'flex';
+  canvas.style.display = 'none';
+
+  try {
+    const xmlText = await fetchXML(DIAGRAM_URL);
+    const data = await parseDiagramXML(xmlText);
+    renderDiagram(data);
+
+    loading.style.display = 'none';
+    canvas.style.display = 'block';
+    showToast('✅ Diagram berhasil dimuat dari GitHub');
+  } catch (err) {
+    loading.innerHTML = `
+      <div style="color:var(--danger);font-size:24px;">⚠</div>
+      <div>Gagal memuat diagram</div>
+      <div style="color:var(--text-muted);font-size:12px;">${err.message}</div>
+      <button class="btn primary" onclick="loadDiagram()" style="margin-top:8px;">Coba lagi</button>
+    `;
+    console.error(err);
+  }
+}
+
+async function loadRepoInfo() {
+  try {
+    const resp = await fetch('/api/repo-info');
+    const data = await resp.json();
+    if (data.success) {
+      const d = new Date(data.lastCommit.date);
+      document.getElementById('last-commit').textContent =
+        `${data.lastCommit.sha} · ${d.toLocaleDateString('id-ID')}`;
+    }
+  } catch (e) {
+    document.getElementById('last-commit').textContent = 'Offline';
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadRepoInfo();
+loadDiagram();
+</script>
+</body>
+</html>
